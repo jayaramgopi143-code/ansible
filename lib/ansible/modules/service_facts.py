@@ -99,7 +99,7 @@ ansible_facts:
           - SUB State of the service.
           - 'This commonly includes the low-level unit activation state, like: V(running), V(exited), V(dead), V(failed), V(inactive) or V(unknown).'
           - Depending on the used init system additional states might be returned.
-          if RV(ansible_facts.services[].source) is V(systemd)
+          returned: if RV(ansible_facts.services[].source) is V(systemd)
           type: str
           sample: dead
           version_added: 2.19.0
