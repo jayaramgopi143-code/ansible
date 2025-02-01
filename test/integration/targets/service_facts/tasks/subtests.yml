@@ -1,0 +1,184 @@
+- name: start and enable the ansible test service
+  service:
+    name: ansible_test
+    enabled: yes
+    state: started
+  register: start_result
+
+- name: assert that the service was enabled and running
+  assert:
+    that:
+      - "start_result.enabled == true"
+      - "start_result.state == 'started'"
+      - "start_result is changed"
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be \"running\"
+  assert:
+    that: "services['ansible_test.service'].sub_state == 'running'"
+
+- name: stop the ansible test service
+  service:
+    name: ansible_test
+    enabled: yes
+    state: stopped
+  register: stopped_result
+
+- name: assert that the service was stopped
+  assert:
+    that:
+      - "stopped_result.enabled == true"
+      - "stopped_result.state == 'stopped'"
+      - "stopped_result is changed"
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be \"dead\"
+  assert:
+    that: "services['ansible_test.service'].sub_state == 'dead'"
+
+- name: disable the ansible test service
+  service:
+    name: ansible_test
+    enabled: no
+    state: stopped
+  register: disable_result
+
+- name: assert that the service was disable
+  assert:
+    that:
+      - "disable_result.enabled == false"
+      - "disable_result.state == 'stopped'"
+      - "disable_result is changed"
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be \"inactive\"
+  assert:
+    that: "services['ansible_test.service'].sub_state == 'inactive'"
+
+- name: start the ansible test service
+  service:
+    name: ansible_test
+    enabled: no
+    state: started
+  register: restart_result
+
+- name: assert that the service was started
+  assert:
+    that:
+      - "restart_result.enabled == false"
+      - "restart_result.state == 'started'"
+      - "restart_result is changed"
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be \"running\"
+  assert:
+    that: "services['ansible_test.service'].sub_state == 'running'"
+
+- name: start and enable the ansible test service
+  service:
+    name: ansible_test
+    enabled: yes
+    state: started
+  register: enable_result
+
+- name: assert that the service was started
+  assert:
+    that:
+      - "enable_result.enabled == true"
+      - "enable_result.state == 'started'"
+      - "enable_result is changed"
+
+- name: Kill all ansible_test process
+  command: "kill -9 {{ lookup('ansible.builtin.file', '/var/run/ansible_test_service.pid') }}"
+  register: kill_result
+
+- name: Assert that pkill was successful
+  assert:
+    that:
+      - kill_result.rc == 0
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be \"failed\"
+  assert:
+    that: "services['ansible_test.service'].sub_state == 'failed'"
+
+- name: edit ansible_test file to emulate a service in exited sub_state
+  copy:
+    dest: /etc/systemd/system/ansible_test.service
+    content: |
+      [Unit]
+      Description=Ansible Test Service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/sbin/ansible_test_service "Test\nthat newlines in scripts\nwork"
+      ExecReload=/bin/true
+      PIDFile=/var/run/ansible_test_service.pid
+      RemainAfterExit=yes
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  register: replace_result
+
+- name: Assert changes were applied
+  assert:
+    that:
+      - replace_result is changed
+
+- name: Reload systemd daemon
+  command: systemctl daemon-reload
+
+- name: restart ansible_test post edit
+  service:
+    name: ansible_test
+    enabled: yes
+    state: restarted
+  register: exited_result
+
+- name: assert that the service is changed
+  assert:
+    that:
+      - "exited_result.enabled == true"
+      - "exited_result is changed"
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be \"exited\"
+  assert:
+    that: "services['ansible_test.service'].sub_state == 'exited'"
