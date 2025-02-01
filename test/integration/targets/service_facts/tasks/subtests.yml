@@ -112,8 +112,16 @@
       - "enable_result.state == 'started'"
       - "enable_result is changed"
 
+- name: Get MainPID for ansible_test
+  command: systemctl show --property MainPID ansible_test.service
+  register: systemctl_result
+
+- name: Extract MainPID
+  set_fact:
+    main_pid: "{{ systemctl_result.stdout.split('=')[1] | trim }}"
+
 - name: Kill all ansible_test process
-  command: "kill -9 {{ lookup('ansible.builtin.file', '/var/run/ansible_test_service.pid') }}"
+  command: "kill -9 {{ main_pid }}"
   register: kill_result
 
 - name: Assert that pkill was successful
