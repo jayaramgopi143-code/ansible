@@ -46,24 +46,24 @@ EXAMPLES = r"""
   ansible.builtin.debug:
     var: ansible_facts.services
 
-- name: show names of existing systemd services, sometimes systemd knows about services that were never installed
-  debug: msg={{ existing_systemd_services | map(attribute='name') }}
+- name: Show names of existing systemd services, sometimes systemd knows about services that were never installed
+  ansible.builtin.debug: msg={{ existing_systemd_services | map(attribute='name') }}
   vars:
-     known_systemd_services: "{{ ansible_facts['services'].values() | selectattr('source', 'equalto', 'systemd') }}"
-     existing_systemd_services: "{{ known_systemd_services | rejectattr('status', 'equalto', 'not-found') }}"
+    known_systemd_services: "{{ ansible_facts['services'].values() | selectattr('source', 'equalto', 'systemd') }}"
+    existing_systemd_services: "{{ known_systemd_services | rejectattr('status', 'equalto', 'not-found') }}"
 
-- name: restart systemd service if it exists
-  service:
+- name: Restart systemd service if it exists
+  ansible.builtin.service:
     state: restarted
     name: ntpd.service
   when: ansible_facts['services']['ntpd.service']['status'] | default('not-found') != 'not-found'
 
-- name: show names of existing systemd services in dead sub_state
-  debug:
+- name: Show names of existing systemd services in dead sub_state
+  ansible.builtin.debug:
     msg: "{{ existing_systemd_services | selectattr('sub_state', 'equalto', 'dead') | map(attribute='name')}}"
   vars:
-   known_systemd_services: "{{ ansible_facts['services'].values() | selectattr('source', 'equalto', 'systemd') }}"
-   existing_systemd_services: "{{ known_systemd_services | rejectattr('status', 'equalto', 'not-found') }}"
+    known_systemd_services: "{{ ansible_facts['services'].values() | selectattr('source', 'equalto', 'systemd') }}"
+    existing_systemd_services: "{{ known_systemd_services | rejectattr('status', 'equalto', 'not-found') }}"
 
 """
 
@@ -99,9 +99,10 @@ ansible_facts:
           - SUB State of the service.
           - 'This commonly includes the low-level unit activation state, like: V(running), V(exited), V(dead), V(failed), V(inactive) or V(unknown).'
           - Depending on the used init system additional states might be returned.
-          returned: if source is V(systemd)
+          if RV(ansible_facts.services[].source) is V(systemd)
           type: str
           sample: dead
+          version_added: 2.19.0
         status:
           description:
           - State of the service.
