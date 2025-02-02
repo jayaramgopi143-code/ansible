@@ -1,0 +1,25 @@
+- name: "{{ item.action }} the ansible_test service"
+  service:
+    name: ansible_test
+    enabled: "{{ item.enabled }}"
+    state: "{{ item.state }}"
+  register: service_result
+
+- name: Assert that the service operation was applied
+  assert:
+    that:
+      - service_result.enabled == item.expected_enabled
+      - service_result.state == item.state
+      - service_result.changed == true
+
+- name: Populate service facts
+  service_facts:
+
+- name: get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be "{{ item.expected_sub_state }}"
+  assert:
+    that:
+      - services['ansible_test.service'].sub_state == item.expected_sub_state

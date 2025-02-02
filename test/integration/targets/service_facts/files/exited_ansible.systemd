@@ -1,0 +1,12 @@
+[Unit]
+Description=Ansible Test Service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/ansible_test_service "Test\nthat newlines in scripts\nwork"
+ExecReload=/bin/true
+PIDFile=/var/run/ansible_test_service.pid
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,42 @@
+- name: start and enable the ansible test service
+  service:
+    name: ansible_test
+    enabled: yes
+    state: started
+  register: enable_result
+
+- name: assert that the service was started
+  assert:
+    that:
+      - "enable_result.enabled == true"
+      - "enable_result.state == 'started'"
+      - "enable_result is changed"
+
+- name: Get MainPID for ansible_test
+  command: systemctl show --property MainPID ansible_test.service
+  register: systemctl_result
+
+- name: Extract MainPID
+  set_fact:
+    main_pid: "{{ systemctl_result.stdout.split('=')[1] | trim }}"
+
+- name: Kill ansible_test process
+  command: "kill -9 {{ main_pid }}"
+  register: kill_result
+
+- name: Assert that kill was successful
+  assert:
+    that:
+      - kill_result.rc == 0
+
+- name: Populate service facts
+  service_facts:
+
+- name: Get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be 'failed'
+  assert:
+    that:
+      - services['ansible_test.service'].sub_state == 'failed'

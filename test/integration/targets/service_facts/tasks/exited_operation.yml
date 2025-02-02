@@ -1,0 +1,44 @@
+- name: Copy new exited_ansible.systemd file
+  copy:
+    src: exited_ansible.systemd
+    dest: /etc/systemd/system/ansible_test.service
+    mode: '0644'
+  register: replace_result
+
+- name: Assert changes were applied
+  assert:
+    that:
+      - replace_result is changed
+      - replace_result.dest == '/etc/systemd/system/ansible_test.service'
+      - replace_result.state == 'file'
+      - replace_result.mode == '0644'
+
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: yes
+
+- name: Restart new ansible_test service
+  service:
+    name: ansible_test
+    enabled: yes
+    state: restarted
+  register: exited_result
+
+- name: Assert that the service was restarted
+  assert:
+    that:
+      - "exited_result.enabled == true"
+      - "exited_result.state == 'started'"
+      - "exited_result is changed"
+
+- name: Populate service facts
+  service_facts:
+
+- name: Get ansible_test service's sub_state
+  debug:
+    var: services['ansible_test.service'].sub_state
+
+- name: ansible_test service's sub_state should be 'exited'
+  assert:
+    that:
+      - services['ansible_test.service'].sub_state == 'exited'
