@@ -26,15 +26,7 @@
   - name: execute tests
     import_tasks: tests.yml
 
-  when: (ansible_distribution in ['RedHat', 'CentOS', 'ScientificLinux'] and ansible_distribution_major_version is version('7', '>=')) or ansible_distribution == 'Fedora' or (ansible_distribution == 'Ubuntu' and ansible_distribution_version is version('15.04', '>=')) or (ansible_distribution == 'Debian' and ansible_distribution_version is version('8', '>=')) or ansible_os_family == 'Suse'
-
-- name: Test sub_state in service facts (https://github.com/ansible/ansible/pull/84618)
-  block:
-  - name: display value of ansible_service_mgr
-    debug:
-      msg: 'ansible_service_mgr: {{ ansible_service_mgr }}'
-
-  - name: execute sub_state value tests
-    import_tasks: subtests.yml
+  - name: execute sub_state tests (https://github.com/ansible/ansible/pull/84618)
+    import_tasks: subtests.yml    
 
   when: (ansible_distribution in ['RedHat', 'CentOS', 'ScientificLinux'] and ansible_distribution_major_version is version('7', '>=')) or ansible_distribution == 'Fedora' or (ansible_distribution == 'Ubuntu' and ansible_distribution_version is version('15.04', '>=')) or (ansible_distribution == 'Debian' and ansible_distribution_version is version('8', '>=')) or ansible_os_family == 'Suse'
