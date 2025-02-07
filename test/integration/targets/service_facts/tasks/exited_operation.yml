@@ -22,6 +22,7 @@
     name: ansible_test
     enabled: yes
     state: restarted
+  timeout: 30
   register: exited_result
 
 - name: Assert that the service was restarted
