@@ -22,7 +22,7 @@
   systemd:
     daemon_reload: yes
 
-- name: Enable service
+- name: Enable service post reload
   systemd:
     name: ansible_test
     enabled: yes
