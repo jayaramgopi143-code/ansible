@@ -1,3 +1,8 @@
+- name: Disable service to clear failed
+  systemd:
+    name: ansible_test
+    enabled: no
+
 - name: Copy new exited_ansible.systemd file
   copy:
     src: exited_ansible.systemd
@@ -17,11 +22,16 @@
   systemd:
     daemon_reload: yes
 
-- name: Restart new ansible_test service
+- name: Enable service
+  systemd:
+    name: ansible_test
+    enabled: yes
+
+- name: Start new ansible_test service
   service:
     name: ansible_test
     enabled: yes
-    state: restarted
+    state: started
   timeout: 30
   register: exited_result
 
