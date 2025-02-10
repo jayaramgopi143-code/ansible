@@ -40,3 +40,20 @@
   assert:
     that:
       - services['ansible_test.service'].sub_state == 'failed'
+
+- name: Reset failed state
+  command: systemctl reset-failed ansible_test.service
+
+- name: start and enable the ansible test service
+  service:
+    name: ansible_test
+    enabled: yes
+    state: restarted
+  register: restart_result
+
+- name: assert that the service was started
+  assert:
+    that:
+      - "restart_result.enabled == true"
+      - "restart_result.state == 'started'"
+      - "restart_result is changed"

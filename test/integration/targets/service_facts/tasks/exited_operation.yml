@@ -1,7 +1,16 @@
-- name: Disable service to clear failed
-  systemd:
+- name: stop and disable for unit file change
+  service:
     name: ansible_test
     enabled: no
+    state: stopped
+  register: stopped_result
+
+- name: Assert that the service was stopped and disabled
+  assert:
+    that:
+      - "stopped_result.enabled == false"
+      - "stopped_result.state == 'stopped'"
+      - "stopped_result is changed"
 
 - name: Copy new exited_ansible.systemd file
   copy:
@@ -21,11 +30,6 @@
 - name: Reload systemd daemon
   systemd:
     daemon_reload: yes
-
-- name: Enable service post reload
-  systemd:
-    name: ansible_test
-    enabled: yes
 
 - name: Start new ansible_test service
   service:
