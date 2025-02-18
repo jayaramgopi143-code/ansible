@@ -1,0 +1,15 @@
+- name: Include standard operation tasks
+  include_tasks: standard_operation.yml
+  loop:
+    - { action: "start and enable", state: "started", enabled: "yes", expected_enabled: true, expected_sub_state: "running" }
+    - { action: "stop", state: "stopped", enabled: "yes", expected_enabled: true, expected_sub_state: "dead" }
+    - { action: "disable", state: "stopped", enabled: "no", expected_enabled: false, expected_sub_state: "inactive" }
+    - { action: "start (without enabling)", state: "started", enabled: "no", expected_enabled: false, expected_sub_state: "running" }
+  loop_control:
+    loop_var: item
+
+- name: Include kill operation tasks
+  include_tasks: kill_operation.yml
+
+- name: Include exited operation tasks
+  include_tasks: exited_operation.yml
