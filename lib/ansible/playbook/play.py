@@ -20,8 +20,7 @@ from __future__ import annotations
 import functools as _functools
 import pathlib as _pathlib
 
-from ansible import constants as C
-from ansible import context
+from ansible import context, constants as C
 from ansible.errors import AnsibleError
 from ansible.errors import AnsibleParserError, AnsibleAssertionError, AnsibleValueOmittedError
 from ansible.module_utils.common.collections import is_sequence
@@ -172,6 +171,10 @@ class Play(Base, Taggable, CollectionSearch):
 
             ds['remote_user'] = ds['user']
             del ds['user']
+
+        # QUESTION: append at task instead to reverse precedence ?!?!
+        # prepend possible CLI environment vars (tuple of immutable dicts), these are not a default values
+        ds['environment'] = list(context.CLIARGS.get('environment', [])) + ds.get('environment', [])
 
         return super(Play, self).preprocess_data(ds)
 

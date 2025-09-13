@@ -22,7 +22,6 @@ from ansible.playbook.play import Play
 from ansible._internal._datatag._tags import Origin
 from ansible.utils.display import Display
 from ansible._internal._json._profiles import _legacy
-from ansible.utils.vars import load_env_vars
 
 display = Display()
 
@@ -53,7 +52,6 @@ class AdHocCLI(CLI):
         opt_help.add_module_options(self.parser)
         opt_help.add_basedir_options(self.parser)
         opt_help.add_tasknoplay_options(self.parser)
-        opt_help.add_environment_options(self.parser)
 
         # options unique to ansible ad-hoc
         self.parser.add_argument('-a', '--args', dest='module_args',
@@ -94,9 +92,6 @@ class AdHocCLI(CLI):
             args=module_args,
             timeout=context.CLIARGS['task_timeout'],
         )
-
-        if context.CLIARGS.get('environment'):
-            mytask['environment'] = load_env_vars(self.loader)
 
         mytask = Origin(description=f'<adhoc {context.CLIARGS["module_name"]!r} task>').tag(mytask)
 

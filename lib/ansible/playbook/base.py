@@ -14,8 +14,7 @@ import typing as t
 from copy import copy as shallowcopy
 from functools import cache
 
-from ansible import constants as C
-from ansible import context
+from ansible import context, constants as C
 from ansible.errors import AnsibleError, AnsibleParserError, AnsibleAssertionError, AnsibleValueOmittedError, AnsibleFieldAttributeError
 from ansible.module_utils.datatag import native_type_name
 from ansible._internal._datatag._tags import Origin

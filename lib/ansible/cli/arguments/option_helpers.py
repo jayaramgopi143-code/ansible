@@ -19,12 +19,13 @@ import yaml
 import ansible
 from ansible import constants as C
 from ansible._internal import _templating
+from ansible._internal._datatag._tags import TrustedAsTemplate, Origin
 from ansible.module_utils.common.text.converters import to_native
 from ansible.module_utils.common.yaml import HAS_LIBYAML, yaml_load
 from ansible.release import __version__
+from ansible.parsing.splitter import parse_kv
+from ansible.parsing.utils.yaml import from_yaml
 from ansible.utils.path import unfrackpath
-
-from ansible._internal._datatag._tags import TrustedAsTemplate, Origin
 
 
 #
@@ -226,6 +227,20 @@ def maybe_unfrack_path(beacon):
         if value.startswith(beacon):
             return beacon + unfrackpath(value[1:])
         return value
+    return inner
+
+
+def parse_env_vars():
+
+    # QUESTION: tag trusted as template?
+    def inner(value):
+        if value.startswith(('[', '{')):
+            data = from_yaml(value)
+        elif '=' in value:
+            data = parse_kv(value)
+        else:
+            raise ValueError("Unable to parse environment option, not YAML/JSON nor k=v pairs: {value!r}")
+        return data
     return inner
 
 
@@ -498,14 +513,8 @@ def add_runtask_options(parser):
     """Add options for commands that run a task"""
     parser.add_argument('-e', '--extra-vars', dest="extra_vars", action="append", type=maybe_unfrack_path('@'),
                         help="set additional variables as key=value or YAML/JSON, if filename prepend with @", default=[])
-
-
-def add_environment_options(parser):
-    """Add options for commands that can set environment variables"""
-    parser.add_argument('-E', '--environment', dest='environment', action='append', default=[],
-                        type=maybe_unfrack_path('@'),
-                        help="Set environment variables (format 'KEY=VALUE') for module execution. "
-                             "If filename prepend with @")
+    parser.add_argument('-E', '--environment', dest='environment', action='append', default=[], type=parse_env_vars(),
+                        help="Add variables to the environment keyword (key=value or YAML/JSON formatted) for module execution.")
 
 
 def add_tasknoplay_options(parser):
