@@ -513,7 +513,7 @@ def add_runtask_options(parser):
     parser.add_argument('-e', '--extra-vars', dest="extra_vars", action="append", type=maybe_unfrack_path('@'),
                         help="set additional variables as key=value or YAML/JSON, if filename prepend with @", default=[])
     parser.add_argument('-E', '--environment', dest='environment', action='append', default=[], type=parse_env_vars(),
-                        help="Add variables to the environment keyword (key=value or YAML/JSON formatted) for module execution.")
+                        help="Set environment variables (key=value or YAML/JSON formatted) when executing a task on the target.")
 
 
 def add_tasknoplay_options(parser):
