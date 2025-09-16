@@ -1,0 +1,2 @@
+minor_changes:
+  - ansible CLI tools that execute tasks can now pass a new option "-E" multiple times to define variables (k=v or YAML/JSON) to populate the environment keyword
