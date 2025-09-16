@@ -31,6 +31,7 @@ from ansible.utils import plugin_docs
 from ansible.utils.color import stringc
 from ansible._internal._datatag._tags import TrustedAsTemplate
 from ansible.utils.display import Display
+
 display = Display()
 
 
@@ -556,6 +557,7 @@ class ConsoleCLI(CLI, cmd.Cmd):
         self.passwords = {'conn_pass': sshpass, 'become_pass': becomepass}
 
         self.loader, self.inventory, self.variable_manager = self._play_prereqs()
+
         hosts = self.get_host_list(self.inventory, context.CLIARGS['subset'], self.pattern)
 
         self.groups = self.inventory.list_groups()
