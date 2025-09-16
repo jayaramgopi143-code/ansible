@@ -232,7 +232,6 @@ def maybe_unfrack_path(beacon):
 
 def parse_env_vars():
 
-    # QUESTION: tag trusted as template?
     def inner(value):
         if value.startswith(('[', '{')):
             data = from_yaml(value)
@@ -240,7 +239,7 @@ def parse_env_vars():
             data = parse_kv(value)
         else:
             raise ValueError("Unable to parse environment option, not YAML/JSON nor k=v pairs: {value!r}")
-        return data
+        return {x: TrustedAsTemplate().tag(v) for x,v in data.items()}
     return inner
 
 
