@@ -172,9 +172,8 @@ class Play(Base, Taggable, CollectionSearch):
             ds['remote_user'] = ds['user']
             del ds['user']
 
-        # QUESTION: append at task instead to reverse precedence ?!?!
         # prepend possible CLI environment vars (tuple of immutable dicts), these are not a default values
-        ds['environment'] = list(context.CLIARGS.get('environment', [])) + ds.get('environment', [])
+        ds['environment'] = C.config.get_config_value('TASK_ENVIRONMENT') or [] + ds.get('environment', [])
 
         return super(Play, self).preprocess_data(ds)
 

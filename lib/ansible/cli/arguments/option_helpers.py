@@ -239,7 +239,7 @@ def parse_env_vars():
             data = parse_kv(value)
         else:
             raise ValueError("Unable to parse environment option, not YAML/JSON nor k=v pairs: {value!r}")
-        return {x: TrustedAsTemplate().tag(v) for x,v in data.items()}
+        return {x: TrustedAsTemplate().tag(v) for x, v in data.items()}
     return inner
 
 
