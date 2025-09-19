@@ -360,6 +360,7 @@
     repo: "deb http://archive.canonical.com/ubuntu jammy"
     state: present
   register: emptycomp_result
+  ignore_errors: true
 
 - name: Assert that the repo was not added
   assert:
