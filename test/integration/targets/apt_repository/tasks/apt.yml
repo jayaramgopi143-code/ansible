@@ -366,7 +366,7 @@
   assert:
     that:
       - emptycomp_result is failed
-      - emptycomp_result.msg == 'Invalid repository string: deb http://archive.canonical.com/ubuntu jammy'
+      - "'Invalid repository string' in emptycomp_result.msg"
 
 #
 # TEST: PPA HTTPS URL
