@@ -173,7 +173,16 @@ class Play(Base, Taggable, CollectionSearch):
             del ds['user']
 
         # prepend possible CLI environment vars (tuple of immutable dicts), these are not a default values
-        ds['environment'] = C.config.get_config_value('TASK_ENVIRONMENT') or [] + ds.get('environment', [])
+        cli = C.config.get_config_value('TASK_ENVIRONMENT')
+        if cli:
+            play_env = ds.get('environment')
+            if play_env:
+                if not isinstance(play_env, list):
+                    play_env = [play_env]
+                ds['environment'] = cli + play_env
+            else:
+                ds['environment'] = cli
+
 
         return super(Play, self).preprocess_data(ds)
 
