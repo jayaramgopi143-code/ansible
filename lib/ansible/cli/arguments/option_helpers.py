@@ -241,7 +241,11 @@ def parse_env_vars():
         elif '=' in value:
             data = parse_kv(value)
         else:
-            raise ValueError("Unable to parse environment option, not YAML/JSON nor k=v pairs: {value!r}")
+            raise ValueError(f"Unable to parse environment option, not YAML/JSON nor k=v pairs: {value!r}")
+
+        if not isinstance(data, dict):
+            raise TypeError(f"Error while parsing environment values, expected a dictionary, got a {type(data)!r}")
+
         return {x: TrustedAsTemplate().tag(v) for x, v in data.items()}
     return inner
 

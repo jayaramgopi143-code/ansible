@@ -92,7 +92,7 @@ ansible-playbook -i ../../inventory vars_files_null.yml -v "$@"
 ansible-playbook -i ../../inventory vars_files_string.yml -v "$@"
 
 # test environment variable setting with -E option (basic KEY=VALUE)
-ansible-playbook -i ../../inventory env_var_test.yml -E 'TEST_PLAYBOOK=playbook_test_value' "$@"
+ansible-playbook -i ../../inventory env_var_test.yml -E '@playbook_env_vars.yml' "$@"
 
 # test environment variable setting with -E option (basic KEY=VALUE)
 ansible-playbook -i ../../inventory env_var_test.yml -E 'TEST_PLAYBOOK=playbook_test_value' "$@"
