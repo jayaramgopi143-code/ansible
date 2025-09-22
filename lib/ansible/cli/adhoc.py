@@ -123,7 +123,6 @@ class AdHocCLI(CLI):
 
         # get basic objects
         loader, inventory, variable_manager = self._play_prereqs()
-        self.loader = loader
 
         # get list of hosts to execute against
         try:
