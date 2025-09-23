@@ -230,7 +230,7 @@ def maybe_unfrack_path(beacon):
     return inner
 
 
-def parse_env_vars(value: str) -> dict[str, str]:
+def parse_env_vars(value: str) -> dict[str, object]:
     """
     Parse command line args to set the 'environment' keyword
     """
