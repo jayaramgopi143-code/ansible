@@ -145,8 +145,8 @@ fi
 
 # test environment variable setting with -E option (basic KEY=VALUE)
 ANSIBLE_CONFIG='' ansible-pull -d "${pull_dir}" -U "${repo_dir}" env_var_test.yml \
-    -E 'TEST_PULL=pull_test_value' "$@"
+    -E 'TEST_PULL=pull_test_value' -i ../../inventory "$@"
 
 # test environment variable setting with -E option (JSON format)
 ANSIBLE_CONFIG='' ansible-pull -d "${pull_dir}" -U "${repo_dir}" env_var_test.yml \
-    -E '{"TEST_PULL": "pull_test_value"}' "$@"
+    -E '{"TEST_PULL": "pull_test_value"}' -i ../../inventory "$@"
