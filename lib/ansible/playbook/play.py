@@ -176,13 +176,11 @@ class Play(Base, Taggable, CollectionSearch):
         cli = C.config.get_config_value('TASK_ENVIRONMENT')
         if cli:
             play_env = ds.get('environment')
+            ds['environment'] = [dict(d) for d in cli]  # from ImmutableDict
             if play_env:
                 if not isinstance(play_env, list):
                     play_env = [play_env]
-                ds['environment'] = cli + play_env
-            else:
-                ds['environment'] = cli
-
+                ds['environment'].extend(play_env)
 
         return super(Play, self).preprocess_data(ds)
 

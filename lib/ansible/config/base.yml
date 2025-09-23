@@ -2059,8 +2059,6 @@ TASK_ENVIRONMENT:
     - name: environment
   cli:
     - name: environment
-  vars:
-    - name: ansible_environment 
 TASK_TIMEOUT:
   name: Task Timeout
   default: 0

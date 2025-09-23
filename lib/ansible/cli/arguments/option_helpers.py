@@ -230,24 +230,41 @@ def maybe_unfrack_path(beacon):
     return inner
 
 
-def parse_env_vars():
+def parse_env_vars(value: str) -> dict:
+    """
+    Parse command line args to set the 'environment' keyword
+    """
 
-    def inner(value):
-        if value.startswith('{'):
-            data = from_yaml(value)
-        elif value.startswith('@'):
-            with open(unfrackpath(value[1:])) as f:
-                data = yaml_load(f)
-        elif '=' in value:
-            data = parse_kv(value)
-        else:
-            raise ValueError(f"Unable to parse environment option, not YAML/JSON nor k=v pairs: {value!r}")
+    if value.startswith('{'):
+        data = from_yaml(value)
 
-        if not isinstance(data, dict):
-            raise TypeError(f"Error while parsing environment values, expected a dictionary, got a {type(data)!r}")
+    elif value.startswith('@'):
+        filename = unfrackpath(value[1:])
+        try:
+            with open(filename, errors='strict') as f:
+                data = from_yaml(f.read(), file_name=filename)
+        except OSError as e:
+            raise ValueError(f"Cannot access environment file {filename!r}") from e
+        except ValueError as e:
+            raise ValueError(f"Cannot decode file {filename!r}") from e
 
-        return {x: TrustedAsTemplate().tag(v) for x, v in data.items()}
-    return inner
+    elif '=' in value:
+        data = parse_kv(value)
+
+    else:
+        raise ValueError(f"Unable to parse environment option, not YAML/JSON  nor k=v pairs nor a file: {value!r}")
+
+    if not isinstance(data, dict):
+        raise TypeError(f"Error while parsing environment values, expected a dictionary, got a {type(data)!r}")
+
+    final = {}
+    for k, v in data.items():
+        # TODO: add Origin
+        if not isinstance(k, str):
+            raise TypeError(f"Environment key is required to be a string, but {k!r} is a {type(k)!r} instead.")
+        final[k] = TrustedAsTemplate().tag(v)
+
+    return final
 
 
 def _git_repo_info(repo_path):
@@ -519,7 +536,7 @@ def add_runtask_options(parser):
     """Add options for commands that run a task"""
     parser.add_argument('-e', '--extra-vars', dest="extra_vars", action="append", type=maybe_unfrack_path('@'),
                         help="set additional variables as key=value or YAML/JSON, if filename prepend with @", default=[])
-    parser.add_argument('-E', '--environment', dest='environment', action='append', default=[], type=parse_env_vars(),
+    parser.add_argument('-E', '--environment', dest='environment', action='append', default=[], type=parse_env_vars,
                         help="Set environment variables (key=value or YAML/JSON formatted or @filename.yml) when executing a task on the target.")
 
 
