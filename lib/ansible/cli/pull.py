@@ -272,7 +272,7 @@ class PullCLI(CLI):
         for ev in context.CLIARGS['extra_vars']:
             cmd += ' -e %s' % shlex.quote(ev)
         for env_var in context.CLIARGS.get('environment', []):
-            cmd += ' -E %s' % shlex.quote(dict(env_var))
+            cmd += ' -E %s' % shlex.quote(str(dict(env_var)))
 
         # Nap?
         if context.CLIARGS['sleep']:
@@ -321,7 +321,7 @@ class PullCLI(CLI):
         for ev in context.CLIARGS['extra_vars']:
             cmd += ' -e %s' % shlex.quote(ev)
         for env_var in context.CLIARGS.get('environment', []):
-            cmd += ' -E %s' % shlex.quote(dict(env_var))
+            cmd += ' -E %s' % shlex.quote(str(dict(env_var)))
 
         if context.CLIARGS['become_ask_pass']:
             cmd += ' --ask-become-pass'
