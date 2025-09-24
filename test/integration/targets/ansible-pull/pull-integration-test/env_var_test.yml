@@ -1,9 +1,10 @@
 ---
 - hosts: localhost
   gather_facts: false
-  tasks:
-    - setup:
+  module_defaults:
+    gather_facts:
         gather_subset: ['env']
+  tasks:
     - name: Verify all environment variables are accessible via ansible_env
       assert:
         that:
