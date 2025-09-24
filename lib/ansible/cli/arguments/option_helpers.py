@@ -230,7 +230,7 @@ def maybe_unfrack_path(beacon):
     return inner
 
 
-def parse_env_vars(value: str) -> dict[str, object]:
+def parse_env_vars(value: str) -> dict[str, str]:
     """
     Parse command line args to set the 'environment' keyword
     """
@@ -259,11 +259,14 @@ def parse_env_vars(value: str) -> dict[str, object]:
 
     final = {}
     for k, v in data.items():
-        # TODO: add Origin
         if not isinstance(k, str):
             raise TypeError(f"Environment key is required to be a string, but {k!r} is a {type(k)!r} instead.")
-        final[k] = TrustedAsTemplate().tag(v)
+        try:
+            final[k] = TrustedAsTemplate().tag(str(v))
+        except UnicodeError as e:
+            raise ValueError(f"Environment values are required to be strings, {k!r}'s value could not be converted.") from e
 
+    # TODO: add Origin
     return final
 
 
