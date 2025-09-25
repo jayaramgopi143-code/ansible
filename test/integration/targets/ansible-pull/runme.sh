@@ -144,9 +144,9 @@ if [ "${ORIG_CONFIG}" != "" ]; then
 fi
 
 # test environment variable setting with -E option (basic KEY=VALUE)
-ANSIBLE_INVENTORY='nohost,' ansible-pull -d "${pull_dir}" -U "${repo_dir}" env_var_test.yml \
-    -E 'TEST_PULL=pull_test_value' "$@"
+ansible-pull -d "${pull_dir}" -U "${repo_dir}" env_var_test.yml \
+    -e 'ansble_python_interpreter={{ansible_playbook_python}}' -E 'TEST_PULL=pull_test_value' "$@"
 
 # test environment variable setting with -E option (JSON format)
-ANSIBLE_INVENTORY='nohost,' ansible-pull -d "${pull_dir}" -U "${repo_dir}" env_var_test.yml \
-    -E '{"TEST_PULL": "pull_test_value"}' "$@"
+ansible-pull -d "${pull_dir}" -U "${repo_dir}" env_var_test.yml \
+    -e 'ansble_python_interpreter={{ansible_playbook_python}}' -E '{"TEST_PULL": "pull_test_value"}' "$@"
