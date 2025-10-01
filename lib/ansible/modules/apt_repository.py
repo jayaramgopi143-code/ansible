@@ -287,19 +287,13 @@ class SourcesList(object):
         """
         Validate a source string according to the SOURCES.LIST(5).
         See: https://manpages.debian.org/trixie/apt/sources.list.5.en.html#ONE-LINE-STYLE_FORMAT
-
-        Args:
-            source (str): The source string to validate.
-
-        Returns:
-            bool: True if the source string is valid, False otherwise.
         """
         parts = source.split()
 
         if not parts:
             return False
 
-        # 2. Extract the type and handle options
+        # Extract the type and handle options
         entry_type = parts[0]
         if entry_type not in VALID_SOURCE_TYPES:
             return False
@@ -335,7 +329,7 @@ class SourcesList(object):
         if remaining_parts[1].endswith('/') and len(remaining_parts) > 2:
             # Suites with trailing slash makes component optional
             return False
-        elif not remaining_parts[1].endswith('/') and len(remaining_parts) < 3:
+        if not remaining_parts[1].endswith('/') and len(remaining_parts) < 3:
             # Invalid line format
             return False
 
