@@ -332,7 +332,10 @@ class SourcesList(object):
         # * `URIs` to repositories holding valid APT structure (unclear if multiple are allowed)
         # * `Suites` usually being distribution codenames
         # * `Component` most of the time `main`, but it's a section of the repository
-        if len(remaining_parts) < 3:
+        if remaining_parts[1].endswith('/') and len(remaining_parts) > 2:
+            # Suites with trailing slash makes component optional
+            return False
+        elif not remaining_parts[1].endswith('/') and len(remaining_parts) < 3:
             # Invalid line format
             return False
 
@@ -360,8 +363,6 @@ class SourcesList(object):
         source = line.strip()
         if source:
             valid = self._validate_source(source)
-            if raise_if_invalid_or_disabled and not valid:
-                raise InvalidSource(source)
 
         if raise_if_invalid_or_disabled and (not valid or not enabled):
             raise InvalidSource(line)

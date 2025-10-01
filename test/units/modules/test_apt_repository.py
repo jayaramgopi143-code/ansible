@@ -12,6 +12,8 @@ from ansible.modules.apt_repository import SourcesList
         pytest.param("deb http://deb.debian.org/debian stable main contrib non-free", True, id="valid_line"),
         pytest.param("# This is a commented line that should be ignored", False, id="commented_line"),
         pytest.param("deb http://ftp.us.debian.org/debian sid main", True, id="no_options_line"),
+        pytest.param("deb-src http://ftp.debian.org/debian/ experimental/", True, id="suite_with_slash"),
+        pytest.param("deb-src http://ftp.debian.org/debian/ experimental/ main", False, id="suite_with_slash_and_component"),
         pytest.param("deb [arch=amd64,i386] http://ftp.us.debian.org/debian sid main", True, id="multi_arch_option_line"),
         pytest.param("deb [trusted=yes arch=amd64] https://example.com/debian focal", False, id="invalid_line"),
         pytest.param("deb [trusted=yes arch=amd64] https://example.com/debian focal main", True, id="trusted_option_line"),
