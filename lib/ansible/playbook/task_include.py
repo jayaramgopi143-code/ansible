@@ -123,3 +123,8 @@ class TaskInclude(Task):
             p_block = self
 
         return p_block
+
+    def get_include_params(self):
+        v = super().get_include_params()
+        v |= self.vars
+        return v

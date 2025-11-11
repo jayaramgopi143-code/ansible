@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 from ansible.errors import AnsibleParserError
-from ansible.module_utils.common.sentinel import Sentinel
 from ansible.playbook.attribute import NonInheritableFieldAttribute
 from ansible.playbook.base import Base
 from ansible.playbook.conditional import Conditional
@@ -40,13 +39,11 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
     # similar to the 'else' clause for exceptions
     # otherwise = FieldAttribute(isa='list')
 
-    def __init__(self, play=None, parent_block=None, role=None, task_include=None, use_handlers=False, implicit=False):
+    def __init__(self, play=None, parent_block=None, role=None, task_include=None, use_handlers=False):
         self._play = play
         self._role = role
         self._parent = None
-        self._dep_chain = None
         self._use_handlers = use_handlers
-        self._implicit = implicit
 
         if task_include:
             self._parent = task_include
@@ -77,25 +74,18 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
         if self._parent:
             all_vars |= self._parent.get_vars()
 
-        all_vars |= self.vars.copy()
+        all_vars |= self.vars
 
         return all_vars
 
     @staticmethod
     def load(data, play=None, parent_block=None, role=None, task_include=None, use_handlers=False, variable_manager=None, loader=None):
-        implicit = not Block.is_block(data)
-        b = Block(play=play, parent_block=parent_block, role=role, task_include=task_include, use_handlers=use_handlers, implicit=implicit)
+        b = Block(play=play, parent_block=parent_block, role=role, task_include=task_include, use_handlers=use_handlers)
         return b.load_data(data, variable_manager=variable_manager, loader=loader)
 
     @staticmethod
     def is_block(ds):
-        is_block = False
-        if isinstance(ds, dict):
-            for attr in ('block', 'rescue', 'always'):
-                if attr in ds:
-                    is_block = True
-                    break
-        return is_block
+        return isinstance(ds, dict) and 'block' in ds
 
     def preprocess_data(self, ds):
         """
@@ -111,8 +101,6 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
 
         return super(Block, self).preprocess_data(ds)
 
-    # FIXME: these do nothing but augment the exception message; DRY and nuke
-
     def _load_block(self, attr, ds):
         try:
             return load_list_of_tasks(
@@ -126,52 +114,15 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
                 use_handlers=self._use_handlers,
             )
         except AssertionError as ex:
-            raise AnsibleParserError("A malformed block was encountered while loading a block", obj=self._ds) from ex
+            raise AnsibleParserError(f"A malformed block was encountered while loading a {attr}", obj=self._ds) from ex
 
-    def _load_rescue(self, attr, ds):
-        try:
-            return load_list_of_tasks(
-                ds,
-                play=self._play,
-                block=self,
-                role=self._role,
-                task_include=None,
-                variable_manager=self._variable_manager,
-                loader=self._loader,
-                use_handlers=self._use_handlers,
-            )
-        except AssertionError as ex:
-            raise AnsibleParserError("A malformed block was encountered while loading rescue.", obj=self._ds) from ex
-
-    def _load_always(self, attr, ds):
-        try:
-            return load_list_of_tasks(
-                ds,
-                play=self._play,
-                block=self,
-                role=self._role,
-                task_include=None,
-                variable_manager=self._variable_manager,
-                loader=self._loader,
-                use_handlers=self._use_handlers,
-            )
-        except AssertionError as ex:
-            raise AnsibleParserError("A malformed block was encountered while loading always", obj=self._ds) from ex
+    _load_rescue = _load_always = _load_block
 
     def _validate_always(self, attr, name, value):
         if value and not self.block:
             raise AnsibleParserError("'%s' keyword cannot be used without 'block'" % name, obj=self._ds)
 
     _validate_rescue = _validate_always
-
-    def get_dep_chain(self):
-        if self._dep_chain is None:
-            if self._parent:
-                return self._parent.get_dep_chain()
-            else:
-                return None
-        else:
-            return self._dep_chain[:]
 
     def copy(self, exclude_parent=False, exclude_tasks=False):
         def _dupe_task_list(task_list, new_block):
@@ -199,9 +150,6 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
         new_me._play = self._play
         new_me._use_handlers = self._use_handlers
 
-        if self._dep_chain is not None:
-            new_me._dep_chain = self._dep_chain[:]
-
         new_me._parent = None
         if self._parent and not exclude_parent:
             new_me._parent = self._parent.copy(exclude_tasks=True)
@@ -211,11 +159,8 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
             new_me.rescue = _dupe_task_list(self.rescue or [], new_me)
             new_me.always = _dupe_task_list(self.always or [], new_me)
 
-        new_me._role = None
-        if self._role:
-            new_me._role = self._role
+        new_me._role = self._role
 
-        new_me.validate()
         return new_me
 
     def set_loader(self, loader):
@@ -225,83 +170,8 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
         elif self._role:
             self._role.set_loader(loader)
 
-        dep_chain = self.get_dep_chain()
-        if dep_chain:
-            for dep in dep_chain:
-                dep.set_loader(loader)
-
-    def _get_parent_attribute(self, attr, omit=False):
-        """
-        Generic logic to get the attribute or parent attribute for a block value.
-        """
-        fattr = self.fattributes[attr]
-
-        extend = fattr.extend
-        prepend = fattr.prepend
-
-        try:
-            # omit self, and only get parent values
-            if omit:
-                value = Sentinel
-            else:
-                value = getattr(self, f'_{attr}', Sentinel)
-
-            # If parent is static, we can grab attrs from the parent
-            # otherwise, defer to the grandparent
-            if getattr(self._parent, 'statically_loaded', True):
-                _parent = self._parent
-            else:
-                _parent = self._parent._parent
-
-            if _parent and (value is Sentinel or extend):
-                try:
-                    if getattr(_parent, 'statically_loaded', True):
-                        if hasattr(_parent, '_get_parent_attribute'):
-                            parent_value = _parent._get_parent_attribute(attr)
-                        else:
-                            parent_value = getattr(_parent, f'_{attr}', Sentinel)
-                        if extend:
-                            value = self._extend_value(value, parent_value, prepend)
-                        else:
-                            value = parent_value
-                except AttributeError:
-                    pass
-            if self._role and (value is Sentinel or extend):
-                try:
-                    parent_value = getattr(self._role, f'_{attr}', Sentinel)
-                    if extend:
-                        value = self._extend_value(value, parent_value, prepend)
-                    else:
-                        value = parent_value
-
-                    dep_chain = self.get_dep_chain()
-                    if dep_chain and (value is Sentinel or extend):
-                        dep_chain.reverse()
-                        for dep in dep_chain:
-                            dep_value = getattr(dep, f'_{attr}', Sentinel)
-                            if extend:
-                                value = self._extend_value(value, dep_value, prepend)
-                            else:
-                                value = dep_value
-
-                            if value is not Sentinel and not extend:
-                                break
-                except AttributeError:
-                    pass
-            if self._play and (value is Sentinel or extend):
-                try:
-                    play_value = getattr(self._play, f'_{attr}', Sentinel)
-                    if play_value is not Sentinel:
-                        if extend:
-                            value = self._extend_value(value, play_value, prepend)
-                        else:
-                            value = play_value
-                except AttributeError:
-                    pass
-        except KeyError:
-            pass
-
-        return value
+        for dep in self.get_dep_chain():
+            dep.set_loader(loader)
 
     def filter_tagged_tasks(self, all_vars):
         """
@@ -348,28 +218,13 @@ class Block(Base, Conditional, CollectionSearch, Taggable, Notifiable, Delegatab
         return evaluate_block(self)
 
     def has_tasks(self):
-        return len(self.block) > 0 or len(self.rescue) > 0 or len(self.always) > 0
+        return bool(self.block or self.rescue or self.always)
 
     def get_include_params(self):
         if self._parent:
             return self._parent.get_include_params()
         else:
             return dict()
-
-    def all_parents_static(self):
-        """
-        Determine if all of the parents of this block were statically loaded
-        or not. Since Task/TaskInclude objects may be in the chain, they simply
-        call their parents all_parents_static() method. Only Block objects in
-        the chain check the statically_loaded value of the parent.
-        """
-        from ansible.playbook.task_include import TaskInclude
-        if self._parent:
-            if isinstance(self._parent, TaskInclude) and not self._parent.statically_loaded:
-                return False
-            return self._parent.all_parents_static()
-
-        return True
 
     def get_first_parent_include(self):
         from ansible.playbook.task_include import TaskInclude
