@@ -36,3 +36,4 @@
 - include_tasks: test_freebsd_nonexistent.yml
   when: ansible_facts.system == 'FreeBSD'
 - import_tasks: ssh_keygen.yml
+- import_tasks: uidmin_linux_behavior.yml
