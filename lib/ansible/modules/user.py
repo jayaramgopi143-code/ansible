@@ -3132,6 +3132,13 @@ class BusyBox(User):
         - remove_user()
         - modify_user()
     """
+    def _validate_shell(self):
+        with open("/etc/shells", "rb") as f:
+            shells = [line.decode().strip() for line in f.readlines() if not line.startswith(b"#")]
+
+        if self.shell not in shells:
+            self.module.warn(f"'{self.shell}' is not listed as a valid shell on the remote host.")
+
     def _build_password_string(self, current_password=None):
         """
         Build the appropriate password string based on the current password and
@@ -3273,6 +3280,8 @@ class BusyBox(User):
 
         add_cmd_bin = self.module.get_bin_path('adduser', True)
         remove_cmd_bin = self.module.get_bin_path('delgroup', True)
+
+        self._validate_shell()
 
         # Manage group membership
         if self.groups:
