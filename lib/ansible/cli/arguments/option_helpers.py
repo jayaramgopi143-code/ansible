@@ -504,6 +504,14 @@ def add_runtask_options(parser):
                         help="set additional variables as key=value or YAML/JSON, if filename prepend with @", default=[])
 
 
+def add_environment_options(parser):
+    """Add options for commands that can set environment variables"""
+    parser.add_argument('-E', '--environment', dest='environment', action='append', default=[],
+                        type=maybe_unfrack_path('@'),
+                        help="Set environment variables (format 'KEY=VALUE') for module execution. "
+                             "If filename prepend with @")
+
+
 def add_tasknoplay_options(parser):
     """Add options for commands that run a task w/o a defined play"""
     parser.add_argument('--task-timeout', type=int, dest="task_timeout", action="store", default=C.TASK_TIMEOUT,

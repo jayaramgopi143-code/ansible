@@ -118,6 +118,7 @@ class PullCLI(CLI):
         opt_help.add_inventory_options(self.parser)
         opt_help.add_module_options(self.parser)
         opt_help.add_runas_prompt_options(self.parser)
+        opt_help.add_environment_options(self.parser)
 
         self.parser.add_argument('args', help='Playbook(s)', metavar='playbook.yml', nargs='*')
 
@@ -271,6 +272,8 @@ class PullCLI(CLI):
                                                               repo_opts, limit_opts)
         for ev in context.CLIARGS['extra_vars']:
             cmd += ' -e %s' % shlex.quote(ev)
+        for env_var in context.CLIARGS.get('environment', []):
+            cmd += ' -E %s' % shlex.quote(env_var)
 
         # Nap?
         if context.CLIARGS['sleep']:
@@ -318,6 +321,8 @@ class PullCLI(CLI):
 
         for ev in context.CLIARGS['extra_vars']:
             cmd += ' -e %s' % shlex.quote(ev)
+        for env_var in context.CLIARGS.get('environment', []):
+            cmd += ' -E %s' % shlex.quote(env_var)
 
         if context.CLIARGS['become_ask_pass']:
             cmd += ' --ask-become-pass'
