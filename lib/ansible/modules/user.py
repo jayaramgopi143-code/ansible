@@ -3133,8 +3133,16 @@ class BusyBox(User):
         - modify_user()
     """
     def _validate_shell(self):
-        with open("/etc/shells", "rb") as f:
-            shells = [line.decode().strip() for line in f.readlines() if not line.startswith(b"#")]
+        if not self.shell:
+            return
+
+        with open("/etc/shells", "r") as f:
+            shells = [
+                shell
+                for shell in (line.strip() for line in f.readlines())
+                if shell
+                and not shell.startswith("#")
+            ]
 
         if self.shell not in shells:
             self.module.warn(f"'{self.shell}' is not listed as a valid shell on the remote host.")
