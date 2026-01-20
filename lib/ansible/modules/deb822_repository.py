@@ -261,7 +261,7 @@ key_filename:
 
 backup_file:
   description: Path to the backup file
-  returned: changed and if backup=true
+  returned: when changed and backup is true
   type: str
   sample: /path/to/file.txt.2015-02-12@22:09~
 """
@@ -667,7 +667,7 @@ def main():
         'dest': sources_filename,
         'key_filename': signed_by_filename,
     }
-    if backup and backup_file is not None:
+    if backup_file is not None:
         return_data['backup_file'] = backup_file
 
     module.exit_json(**return_data)
