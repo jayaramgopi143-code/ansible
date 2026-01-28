@@ -1,0 +1,70 @@
+- hosts: localhost
+  gather_facts: no
+  timeout: 5
+  vars:
+    pipelining: Pipelining is enabled
+  tasks:
+    - name: Test pipelining
+      command: ansible ssh-pipelining -i test_connection.inventory -m ping -vvvv
+      register: pipelining_enabled
+    - assert:
+         that: pipelining_enabled is search(pipelining)
+
+    - name: Test pipelining is not used if ssh_extra_args requests TTY
+      command: ansible ssh-pipelining -i test_connection.inventory -m ping -vvvv -e "ansible_ssh_extra_args='-o RequestTTY=force'"
+      register: no_pipelining
+    - assert:
+        that: no_pipelining.stdout is not search(pipelining)
+
+    - name: Test pipelining is not used if ssh_common_args requests TTY
+      command: ansible ssh-pipelining -i test_connection.inventory -m ping -vvvv -e "ansible_ssh_common_args='-o RequestTTY=yes'"
+      register: no_pipelining
+    - assert:
+        that: no_pipelining.stdout is not search(pipelining)
+
+    - name: Test pipelining is not used if ssh_args requests TTY
+      command: ansible ssh-pipelining -i test_connection.inventory -m ping -vvvv -e "ansible_ssh_args='-o RequestTTY=yes'"
+      register: no_pipelining
+    - assert:
+        that: no_pipelining.stdout is not search(pipelining)
+
+    - name: Test pipelining in conjunction with become
+      command: ansible ssh-pipelining -i test_connection.inventory -m ping -vvvv -b
+      register: pipelining_enabled
+    - assert:
+        that:
+          - pipelining_enabled.stdout is search("Escalation succeeded")
+          - pipelining_enabled.stdout is search(pipelining)
+
+    - name: Test become plugin implicitly requires a TTY
+      command: ansible ssh-pipelining -m ping -i test_connection.inventory -vvvv -b --become-method su
+      register: no_pipelining
+    - assert:
+        that:
+          - no_pipelining.stdout is search("Escalation succeeded")
+          - no_pipelining.stdout is not search(pipelining)
+
+    - name: Test become plugin can disallow pipelining
+      command: ansible ssh-pipelining -m ping -i test_connection.inventory -b --become-method noop -vvvv
+      environment:
+        ANSIBLE_BECOME_PLUGINS: ./become_plugins
+        ANSIBLE_TEST_BECOME_PIPELINING: False
+      register: no_pipelining
+    - assert:
+        that:
+          - no_pipelining.stdout is search("Escalation succeeded")
+          - no_pipelining.stdout is not search(pipelining)
+
+    # FIXME
+    # https://github.com/ansible/ansible/issues/86298
+    # - name: Test become plugin requiring TTY
+    #   command: ansible ssh-pipelining -m ping -i test_connection.inventory -b --become-method noop -vvvv
+    #   environment:
+    #     ANSIBLE_BECOME_PLUGINS: ./become_plugins
+    #     ANSIBLE_TEST_BECOME_REQUIRE_TTY: True
+    #   register: no_pipelining
+    # - assert:
+    #     that:
+    #       - no_pipelining.stdout is search("Escalation succeeded")
+    #       - no_pipelining.stdout is not search(pipelining)
+    #     msg: "{{ no_pipelining.stdout_lines }}"
