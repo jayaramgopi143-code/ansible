@@ -31,4 +31,4 @@ class BecomeModule(BecomeBase):
         if not cmd:
             return cmd
 
-        return f'echo "{self.prompt}"; read -s PASS; echo {self.success}; exec {cmd}'
+        return f'echo "{self.prompt}"; read PASS; echo {self.success}; exec {cmd}'
