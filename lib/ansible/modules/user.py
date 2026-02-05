@@ -3180,6 +3180,8 @@ class BusyBox(User):
     def create_user(self):
         cmd = [self.module.get_bin_path('adduser', True)]
 
+        self._validate_shell()
+
         cmd.append('-D')
 
         if self.uid is not None:
