@@ -3136,13 +3136,16 @@ class BusyBox(User):
         if not self.shell:
             return
 
-        with open("/etc/shells", "r") as f:
-            shells = [
-                shell
-                for shell in (line.strip() for line in f.readlines())
-                if shell
-                and not shell.startswith("#")
-            ]
+        try:
+            with open("/etc/shells", "r") as f:
+                shells = [
+                    shell
+                    for shell in (line.strip() for line in f.readlines())
+                    if shell
+                    and not shell.startswith("#")
+                ]
+        except FileNotFoundError:
+            return
 
         if self.shell not in shells:
             self.module.warn(f"'{self.shell}' is not listed as a valid shell on the remote host.")
