@@ -3140,7 +3140,7 @@ class BusyBox(User):
             with open("/etc/shells", "r") as f:
                 shells = [
                     shell
-                    for shell in (line.strip() for line in f.readlines())
+                    for shell in (line.strip() for line in f)
                     if shell
                     and not shell.startswith("#")
                 ]
