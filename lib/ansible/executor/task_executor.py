@@ -76,8 +76,6 @@ class TaskExecutor:
         self._loop_eval_error = None
         self._task_templar = TemplateEngine(loader=self._loader, variables=self._job_vars)
 
-        self._task.squash()
-
     def run(self):
         """
         The main executor entrypoint, where we determine if the specified
@@ -368,7 +366,6 @@ class TaskExecutor:
             if self._task.loop_control and self._task.loop_control.break_when:
                 break_when = self._task.loop_control.get_validated_value(
                     'break_when',
-                    self._task.loop_control.fattributes.get('break_when'),
                     self._task.loop_control.break_when,
                     templar,
                 )
