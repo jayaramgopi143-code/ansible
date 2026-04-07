@@ -493,10 +493,7 @@ class PlayIterator:
         return (state, task)
 
     def _set_failed_state(self, state):
-        if state.run_state == IteratingStates.SETUP:
-            state.fail_state |= FailedStates.SETUP
-            state.run_state = IteratingStates.COMPLETE
-        elif state.run_state == IteratingStates.TASKS:
+        if state.run_state == IteratingStates.TASKS:
             if state.tasks_child_state is not None:
                 state.tasks_child_state = self._set_failed_state(state.tasks_child_state)
             else:
