@@ -624,7 +624,7 @@ class TestSSHConnectionRetries(object):
                 return True
             return False
 
-        def check_passwrod_prompt(x):
+        def check_password_prompt(x):
             if b"[sudo] password:" in x:
                 return True
 
