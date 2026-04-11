@@ -565,7 +565,7 @@ def get_submodule_versions(git_path, module, dest, version='HEAD'):
     return submodules
 
 
-def get_submodule_branch(git_path, module, dest, submodule):
+def get_submodule_branch(git_path, module, dest, submodule, remote='origin'):
     """Get the configured branch for a submodule from .gitmodules.
 
     Falls back to the remote HEAD if no branch is configured.
@@ -578,7 +578,8 @@ def get_submodule_branch(git_path, module, dest, submodule):
 
     # No branch configured in .gitmodules, use remote HEAD
     submodule_path = os.path.join(dest, submodule)
-    cmd = [git_path, 'symbolic-ref', '--short', 'refs/remotes/origin/HEAD']
+    cmd = [git_path, 'symbolic-ref', '--short',
+           f'refs/remotes/{remote}/HEAD']
     rc, out, _err = module.run_command(cmd, cwd=submodule_path)
     if rc == 0 and out.strip():
         # Returns e.g. "origin/main", strip the remote prefix
@@ -999,7 +1000,7 @@ def submodules_fetch(git_path, module, remote, track_submodules, dest):
             # Compare each submodule against its configured remote branch
             after = {}
             for submodule in begin:
-                branch = get_submodule_branch(git_path, module, dest, submodule)
+                branch = get_submodule_branch(git_path, module, dest, submodule, remote)
                 version_ref = f'{remote}/{branch}' if branch != 'HEAD' else 'HEAD'
                 submodule_path = os.path.join(dest, submodule)
                 cmd = [git_path, 'rev-parse', version_ref]
