@@ -631,7 +631,7 @@ class TestSSHConnectionRetries(object):
             return False
 
         conn.become.check_success.side_effect = check_success_local
-        conn.become.check_password_prompt.side_effect = check_passwrod_prompt
+        conn.become.check_password_prompt.side_effect = check_password_prompt
 
         output = conn._examine_output("stdout", "abc", b"[sudo] password:\r\n\r\nBECOME-SUCCESS...\r\nline 1\r\n", True)[0]
 
