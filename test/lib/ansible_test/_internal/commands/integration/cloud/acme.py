@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import random
 
 from ....config import (
     IntegrationConfig,
@@ -10,6 +11,7 @@ from ....config import (
 
 from ....containers import (
     run_support_container,
+    wait_for_file,
 )
 
 from . import (
@@ -26,10 +28,10 @@ class ACMEProvider(CloudProvider):
         super().__init__(args)
 
         # The simulator must be pinned to a specific version to guarantee CI passes with the version used.
-        if os.environ.get('ANSIBLE_ACME_CONTAINER'):
-            self.image = os.environ.get('ANSIBLE_ACME_CONTAINER')
-        else:
-            self.image = 'quay.io/ansible/acme-test-container:2.4.0'
+        self.image = os.getenv(
+            'ANSIBLE_ACME_CONTAINER',
+            'quay.io/ansible/acme-test-container:2.4.1',
+        )
 
         self.uses_docker = True
 
@@ -49,18 +51,33 @@ class ACMEProvider(CloudProvider):
             14000,  # Pebble ACME CA
         ]
 
+        hostname = 'pebble'
+
         descriptor = run_support_container(
             self.args,
             self.platform,
             self.image,
             'acme-simulator',
             ports,
+            aliases=[hostname],
         )
 
         if not descriptor:
             return
 
-        self._set_cloud_config('acme_host', descriptor.name)
+        if not self.args.explain:
+            def check(content: str) -> bool:
+                return content.startswith("-----BEGIN CERTIFICATE-----")
+
+            # It would be better to query the controller's /root-certificate-for-acme-endpoint endpoint,
+            # but that's more expensive
+            root_ca = wait_for_file(self.args, descriptor.name, '/pebble-src/test/certs/pebble.minica.pem', sleep=1, tries=30, check=check)
+
+            self._set_cloud_config('acme_endpoint_root_ca_certificate_content', root_ca)
+            rnd = random.randbytes(6).hex()
+            self._set_cloud_config('acme_endpoint_root_ca_certificate_filename', f'/tmp/acme-simulator-ca-cert-{rnd}.pem')
+
+        self._set_cloud_config('acme_host', hostname)
 
     def _setup_static(self) -> None:
         raise NotImplementedError()
@@ -71,10 +88,25 @@ class ACMEEnvironment(CloudEnvironment):
 
     def get_environment_config(self) -> CloudEnvironmentConfig:
         """Return environment configuration for use in the test environment after delegation."""
+        ca_path_content = self._get_cloud_config('acme_endpoint_root_ca_certificate_content')
+        ca_path = self._get_cloud_config('acme_endpoint_root_ca_certificate_filename')
+        acme_host = self._get_cloud_config('acme_host')
+        acme_directory = f'https://{acme_host}:14000/dir'
+
         ansible_vars = dict(
-            acme_host=self._get_cloud_config('acme_host'),
+            acme_endpoint_root_ca_certificate_content=ca_path_content,
+            acme_endpoint_root_ca_certificate_filename=ca_path,
+            acme_host=acme_host,
+            acme_directory=acme_directory,
         )
 
         return CloudEnvironmentConfig(
             ansible_vars=ansible_vars,
+            module_defaults={
+                'group/acme': {
+                    'ca_path': ca_path,
+                    'acme_version': 2,
+                    'acme_directory': acme_directory,
+                },
+            },
         )
