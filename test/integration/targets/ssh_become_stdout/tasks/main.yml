@@ -1,0 +1,10 @@
+- name: run_test_script
+  become: yes
+  become_user: root
+  script: "{{ role_path }}/test_script.sh"
+  register: A
+
+- name: assert_no_empty_string_output
+  assert:
+    that:
+      - A.stdout_lines[0] == "line1"
