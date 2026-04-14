@@ -1,0 +1,23 @@
+- name: Run playbook with valid choice
+  command: >
+    ansible-playbook targets/vars_prompt_choices/main.yml
+    --extra-vars "color=red"
+  register: result_valid
+  ignore_errors: yes
+
+- name: Assert valid choice succeeded
+  assert:
+    that:
+      - result_valid.rc == 0
+
+- name: Run playbook with invalid choice
+  command: >
+    ansible-playbook targets/vars_prompt_choices/main.yml
+    --extra-vars "color=blue"
+  register: result_invalid
+  ignore_errors: yes
+
+- name: Assert invalid choice failed
+  assert:
+    that:
+      - result_invalid.rc != 0
