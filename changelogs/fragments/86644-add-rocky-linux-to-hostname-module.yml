@@ -1,0 +1,2 @@
+minor_changes:
+  - hostname - Added Rocky Linux support (https://github.com/ansible/ansible/pull/86644).
